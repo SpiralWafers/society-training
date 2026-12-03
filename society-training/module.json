@@ -1,0 +1,21 @@
+{
+  "id": "society-training",
+  "title": "Society Training",
+  "description": "Kingdom Hearts-inspired Society training management for Foundry VTT.",
+  "version": "0.5.1",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "authors": [
+    {
+      "name": "Society Training"
+    }
+  ],
+  "esmodules": [
+    "scripts/main.js"
+  ],
+  "styles": [
+    "styles/society-training.css"
+  ]
+}

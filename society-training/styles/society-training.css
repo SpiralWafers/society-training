@@ -1,0 +1,347 @@
+/* Society Training v0.3.1 — Master Management layout corrections */
+.society-training-master-manager {
+  color: var(--color-text-primary, #e8e8e8);
+  min-height: 100%;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+.society-training-master-manager *,
+.society-training-master-manager *::before,
+.society-training-master-manager *::after {
+  box-sizing: border-box;
+}
+.society-training-master-manager .st-intro,
+.society-training-master-manager .st-note {
+  color: var(--color-text-secondary, #b8b8b8);
+  line-height: 1.45;
+}
+.society-training-master-manager .st-manager-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, .85fr);
+  gap: 12px;
+  min-height: 0;
+  width: 100%;
+}
+.society-training-master-manager h3 {
+  border-bottom: 1px solid var(--color-border-light-2, #555);
+  padding-bottom: 6px;
+  margin: 4px 0 10px;
+}
+.society-training-master-manager h3 span {
+  float: right;
+  opacity: .7;
+  font-size: .85em;
+}
+.society-training-master-manager .st-npc-list,
+.society-training-master-manager .st-master-detail {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--color-border-light-2, #555);
+  border-radius: 6px;
+  padding: 10px;
+  background: rgba(20, 27, 38, .45);
+  overflow: hidden;
+}
+.society-training-master-manager .st-npc-rows {
+  max-height: 440px;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
+.society-training-master-manager .st-npc-row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 7px;
+  border-bottom: 1px solid rgba(150, 170, 190, .16);
+}
+.society-training-master-manager .st-npc-row.selected {
+  background: rgba(35, 145, 190, .18);
+  outline: 1px solid rgba(75, 190, 230, .45);
+}
+.society-training-master-manager .st-npc-row > img,
+.society-training-master-manager .st-detail-header img {
+  width: 42px;
+  height: 42px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex: 0 0 auto;
+}
+.society-training-master-manager .st-npc-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.society-training-master-manager .st-npc-info strong {
+  line-height: 1.2;
+}
+.society-training-master-manager .st-status {
+  font-size: .78em;
+  line-height: 1.25;
+  opacity: .85;
+  white-space: normal;
+}
+.society-training-master-manager .st-status.registered { color: #79d5ef; }
+.society-training-master-manager .st-status.available { color: #c3cbd2; }
+.society-training-master-manager .st-npc-row button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 112px;
+  min-height: 28px;
+  margin: 0;
+  padding: 4px 8px;
+  line-height: 1.15;
+  white-space: normal;
+  text-align: center;
+}
+.society-training-master-manager .st-detail-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 12px 0;
+}
+.society-training-master-manager .st-detail-header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.society-training-master-manager dl {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: 7px 10px;
+  min-width: 0;
+}
+.society-training-master-manager dt,
+.society-training-master-manager dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.society-training-master-manager dt { font-weight: 600; }
+.society-training-master-manager dd { margin: 0; }
+.society-training-master-manager .st-empty,
+.society-training-master-manager .st-detail-empty p {
+  opacity: .75;
+  font-style: italic;
+}
+@media (max-width: 700px) {
+  .society-training-master-manager .st-manager-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 420px) {
+  .society-training-master-manager .st-npc-row {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .society-training-master-manager .st-npc-row > img {
+    width: 36px;
+    height: 36px;
+  }
+  .society-training-master-manager .st-npc-row button {
+    grid-column: 2;
+    justify-self: start;
+    max-width: 100%;
+  }
+  .society-training-master-manager dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  .society-training-master-manager dd {
+    margin-bottom: 6px;
+  }
+}
+
+/* v0.4.0 — Master profile editor */
+.society-training-master-manager .st-master-profile-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 12px 0;
+}
+.society-training-master-manager .st-master-profile-form label {
+  font-weight: 600;
+  margin-top: 4px;
+}
+.society-training-master-manager .st-master-profile-form input,
+.society-training-master-manager .st-master-profile-form select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+.society-training-master-manager .st-master-profile-form .st-note {
+  margin: 4px 0;
+  font-size: .88em;
+}
+.society-training-master-manager .st-master-profile-form .st-save-profile {
+  width: 100%;
+  margin: 6px 0 0;
+}
+.society-training-master-manager .st-registration-info {
+  margin-top: 12px;
+}
+
+/* v0.5.0 — Teaching Catalogue */
+.society-training-master-manager .st-manager-toolbar,
+.society-training-catalogue .st-catalogue-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.society-training-master-manager .st-manager-toolbar .st-intro {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.society-training-master-manager .st-open-catalogue,
+.society-training-catalogue button {
+  width: auto;
+  min-width: 0;
+  flex: 0 0 auto;
+  padding: 5px 10px;
+}
+.society-training-catalogue {
+  color: var(--color-text-primary, #e8e8e8);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+.society-training-catalogue *,
+.society-training-catalogue *::before,
+.society-training-catalogue *::after { box-sizing: border-box; }
+.society-training-catalogue .st-intro,
+.society-training-catalogue p { line-height: 1.45; }
+.society-training-catalogue .st-catalogue-section {
+  border: 1px solid rgba(120, 170, 205, .28);
+  border-radius: 7px;
+  padding: 12px;
+  background: rgba(15, 28, 43, .38);
+  min-width: 0;
+}
+.society-training-catalogue h3 {
+  margin: 0 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(120, 170, 205, .3);
+}
+.society-training-catalogue .st-catalogue-section-heading h3 { flex: 1; }
+.society-training-catalogue .st-source-paths {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.society-training-catalogue .st-source-paths > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  min-width: 0;
+  border-radius: 5px;
+  background: rgba(70, 125, 165, .12);
+}
+.society-training-catalogue .st-source-paths span,
+.society-training-catalogue small {
+  color: var(--color-text-secondary, #b8c5d0);
+  font-size: .84em;
+  overflow-wrap: anywhere;
+}
+.society-training-catalogue .st-standard-results {
+  max-height: 180px;
+  overflow: auto;
+  padding: 8px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, .16);
+}
+.society-training-catalogue .st-standard-results ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+.society-training-catalogue .st-standard-results li { margin: 3px 0; }
+.society-training-catalogue .st-drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 105px;
+  margin: 10px 0 14px;
+  padding: 14px;
+  text-align: center;
+  border: 2px dashed rgba(85, 190, 230, .55);
+  border-radius: 8px;
+  background: rgba(25, 115, 160, .10);
+  transition: background .15s ease, border-color .15s ease;
+}
+.society-training-catalogue .st-drop-zone.drag-over {
+  border-color: #79dcff;
+  background: rgba(25, 145, 205, .25);
+}
+.society-training-catalogue .st-drop-icon {
+  color: #79dcff;
+  font-size: 1.8em;
+  line-height: 1;
+}
+.society-training-catalogue .st-special-entry {
+  padding: 10px 0;
+  border-top: 1px solid rgba(150, 180, 205, .2);
+}
+.society-training-catalogue .st-special-entry-heading {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+}
+.society-training-catalogue .st-special-entry-heading img {
+  width: 42px;
+  height: 42px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.society-training-catalogue .st-special-entry-heading > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+}
+.society-training-catalogue .st-assignment-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 9px 0 0 51px;
+}
+.society-training-catalogue .st-assignment-list > strong { width: 100%; }
+.society-training-catalogue .st-assignment-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: .9em;
+}
+.society-training-catalogue .st-assignment-option input { margin: 0; }
+.society-training-catalogue .st-catalogue-notice {
+  padding: 8px 10px;
+  border-left: 3px solid #55bde8;
+  background: rgba(40, 130, 175, .12);
+}
+.society-training-catalogue .st-empty { opacity: .78; font-style: italic; }
+.society-training-catalogue .st-scan-errors { margin-top: 8px; color: #e4b8a8; }
+@media (max-width: 560px) {
+  .society-training-catalogue .st-source-paths { grid-template-columns: minmax(0, 1fr); }
+  .society-training-master-manager .st-manager-toolbar { align-items: stretch; flex-direction: column; }
+  .society-training-catalogue .st-assignment-list { margin-left: 0; }
+}
