@@ -29,6 +29,32 @@ function escapeHTML(value) {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[character]);
 }
+
+function getHtmlRoot(html) {
+  return html instanceof HTMLElement ? html : (html?.[0] ?? html);
+}
+
+function formatSleightDescription(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  const safeInput = foundry.utils.sanitizeHTML
+    ? foundry.utils.sanitizeHTML(raw)
+    : escapeHTML(raw).replace(/\\r?\\n/g, "<br>");
+  const template = document.createElement("template");
+  template.innerHTML = safeInput;
+  const allowedTags = new Set(["p", "strong", "b", "em", "i", "br", "ul", "ol", "li", "h3", "h4", "blockquote"]);
+  const renderNode = node => {
+    if (node.nodeType === Node.TEXT_NODE) return escapeHTML(node.nodeValue ?? "");
+    if (node.nodeType !== Node.ELEMENT_NODE) return "";
+    const tag = node.tagName.toLowerCase();
+    if (["script", "style", "iframe", "object", "svg"].includes(tag)) return "";
+    const children = [...node.childNodes].map(renderNode).join("");
+    if (tag === "br") return "<br>";
+    return allowedTags.has(tag) ? `<${tag}>${children}</${tag}>` : children;
+  };
+  return [...template.content.childNodes].map(renderNode).join("").trim();
+}
+
 function getEligibleNPCs() {
   return [...game.actors]
     .filter(actor => actor.type === "npc")
@@ -154,7 +180,7 @@ class MasterManagementDialog {
   }
 
   activateListeners(html) {
-    const root = html[0] ?? html;
+    const root = getHtmlRoot(html);
     root.querySelectorAll(".st-open-catalogue").forEach(button => {
       button.addEventListener("click", () => game.societyTraining.openTeachingCatalogue());
     });
@@ -421,7 +447,7 @@ class TeachingCatalogueDialog {
   }
 
   activateListeners(html) {
-    const root = html[0] ?? html;
+    const root = getHtmlRoot(html);
     root.querySelector(".st-refresh-standard")?.addEventListener("click", async () => {
       const button = root.querySelector(".st-refresh-standard");
       button.disabled = true;
@@ -562,7 +588,7 @@ class StudentTrainingDialog {
         <footer class="st-student-footer">SOCIETY TRAINING</footer>
       </div>`;
     this.showDialog("Society Training", content, 590, 590, html => {
-      const root = html[0] ?? html;
+      const root = getHtmlRoot(html);
       root.querySelectorAll("[data-student-category]").forEach(button => {
         button.addEventListener("click", () => {
           const category = button.dataset.studentCategory;
@@ -587,7 +613,7 @@ class StudentTrainingDialog {
         <button type="button" class="st-student-back">Continue</button>
       </div>`;
     this.showDialog(this.master.displayName ?? "Society Master", content, 570, 520, html => {
-      (html[0] ?? html).querySelector(".st-student-back")?.addEventListener("click", () => this.renderHome());
+      getHtmlRoot(html).querySelector(".st-student-back")?.addEventListener("click", () => this.renderHome());
     });
   }
 
@@ -625,7 +651,7 @@ class StudentTrainingDialog {
         <div class="st-student-sleight-list">${rows}</div>
       </div>`;
     this.showDialog("Basic Sleights", content, 620, 650, html => {
-      const root = html[0] ?? html;
+      const root = getHtmlRoot(html);
       root.querySelector(".st-student-back")?.addEventListener("click", () => this.renderHome());
       root.querySelectorAll(".st-student-sleight").forEach(button => {
         button.addEventListener("click", () => this.renderSleightDetail(button.dataset.studentKind, button.dataset.studentId));
@@ -656,9 +682,7 @@ class StudentTrainingDialog {
       img = entry.img ?? img;
       description = entry.description ?? "";
     }
-    const safeDescription = foundry.utils.sanitizeHTML
-      ? foundry.utils.sanitizeHTML(String(description))
-      : escapeHTML(String(description)).replace(/\n/g, "<br>");
+    const safeDescription = formatSleightDescription(description);
     const content = `
       <div class="society-training-student st-student-detail">
         <div class="st-student-page-heading"><button type="button" class="st-student-back" aria-label="Back">‹</button>
@@ -667,7 +691,7 @@ class StudentTrainingDialog {
         <div class="st-sleight-description">${safeDescription || "<p>No description has been added to this Sleight yet.</p>"}</div>
       </div>`;
     this.showDialog(name, content, 640, 680, html => {
-      (html[0] ?? html).querySelector(".st-student-back")?.addEventListener("click", () => this.renderBasicSleights());
+      getHtmlRoot(html).querySelector(".st-student-back")?.addEventListener("click", () => this.renderBasicSleights());
     });
   }
 
