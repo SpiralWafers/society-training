@@ -558,3 +558,53 @@
 .society-training-student .st-student-back:not(.st-student-page-heading .st-student-back) { align-self: flex-end; min-width: 115px; margin: 0; }
 .st-training-hud-button { color: #f0cb75 !important; }
 .st-training-hud-button:hover { color: #fff0b8 !important; filter: drop-shadow(0 0 5px rgba(240,203,117,.7)); }
+
+
+/* v0.6.1 — clean, readable Sleight detail presentation */
+.society-training-student.st-student-detail .st-student-page-heading h2 {
+  color: #e47b7b;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+  text-shadow: 0 0 10px rgba(228,123,123,.18);
+}
+.society-training-student .st-sleight-description {
+  max-height: 360px;
+  overflow: auto;
+  padding: 4px 8px 10px;
+  color: #eee9dc;
+  line-height: 1.6;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.society-training-student .st-sleight-description p {
+  margin: 0 0 12px;
+}
+.society-training-student .st-sleight-description p:last-child {
+  margin-bottom: 0;
+}
+.society-training-student .st-sleight-description strong,
+.society-training-student .st-sleight-description b {
+  color: #fff1d0;
+  font-weight: 700;
+}
+.society-training-student .st-sleight-description h3,
+.society-training-student .st-sleight-description h4 {
+  margin: 12px 0 7px;
+  color: #e47b7b;
+  font-size: 1em;
+  letter-spacing: .04em;
+}
+.society-training-student .st-sleight-description ul,
+.society-training-student .st-sleight-description ol {
+  margin: 6px 0 12px;
+  padding-left: 1.5em;
+}
+.society-training-student .st-sleight-description li { margin: 4px 0; }
+.society-training-student .st-sleight-description blockquote {
+  margin: 10px 0;
+  padding-left: 12px;
+  border-left: 2px solid rgba(228,123,123,.55);
+  color: rgba(238,233,220,.86);
+}
