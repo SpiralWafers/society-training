@@ -590,35 +590,89 @@ class StudentTrainingDialog {
   constructor(master) {
     this.master = master;
     this.dialog = null;
+    this.activeOption = null;
+    this.dialogueText = "";
   }
 
   async renderHome() {
     const actor = game.actors.get(this.master.actorId);
     const portrait = actor?.img ?? this.master.portrait ?? "icons/svg/mystery-man.svg";
-    const content = `
-      <div class="society-training-student">
-        <header class="st-student-header">
-          <img src="${escapeHTML(portrait)}" alt="">
-          <div><span class="st-student-eyebrow">${escapeHTML(this.master.society ?? "Society")} Society</span>
-          <h2>${escapeHTML(this.master.displayName ?? this.master.name ?? actor?.name ?? "Society Master")}</h2>
-          <p>What would you like to learn?</p></div>
-        </header>
-        <div class="st-student-category-list">
-          <button type="button" class="st-student-category st-category-basic" data-student-category="basic">
-            <span class="st-category-icon">✦</span><span class="st-category-copy"><strong>Basic Sleights</strong><small>Techniques ready to be learned</small></span><span class="st-category-arrow">›</span>
-          </button>
-          <button type="button" class="st-student-category st-category-locked" data-student-category="advanced">
-            <span class="st-locked-preview"><span>✧  ◇  ✦</span><span>ADVANCED</span></span>
-            <span class="st-category-copy"><strong>Advanced Sleights</strong><small>Unlocks as your journey continues</small></span><span class="st-lock-mark">✧</span>
-          </button>
-          <button type="button" class="st-student-category st-category-locked" data-student-category="ultimate">
-            <span class="st-locked-preview st-locked-ultimate"><span>✦  ◇  ✧</span><span>ULTIMATE</span></span>
-            <span class="st-category-copy"><strong>Ultimate Sleights</strong><small>A power not yet within your reach</small></span><span class="st-lock-mark">✧</span>
-          </button>
-        </div>
-        <footer class="st-student-footer">SOCIETY TRAINING</footer>
-      </div>`;
-    this.showDialog("Society Training", content, 590, 590, html => {
+    const displayName = this.master.displayName ?? this.master.name ?? actor?.name ?? "Society Master";
+    const society = this.master.society && this.master.society !== "Unassigned"
+      ? this.master.society + " Society"
+      : "Society Unassigned";
+    const availability = this.master.availability === "Unavailable" ? "Unavailable" : "Available";
+    const options = [
+      ["sleights", "✦", "Train Abilities", "Sleights"],
+      ["spells", "✧", "Practice Magic", "Spells"],
+      ["attributes", "◇", "Hone Body", "Attributes"],
+      ["mana", "❖", "Harness Mana", ""],
+      ["feats", "⚔", "Train Physical Feats", ""],
+      ["history", "▤", "Review History", ""],
+      ["chat", "☼", "Just Chat", ""]
+    ];
+    const navigation = options.map(option => {
+      const selected = this.activeOption === option[0];
+      const subtitle = option[3] ? '<small>' + escapeHTML(option[3]) + '</small>' : "";
+      return '<button type="button" class="st-master-option' + (selected ? ' selected' : '') + '" data-master-option="' + option[0] + '" aria-pressed="' + (selected ? 'true' : 'false') + '">' +
+        '<span class="st-master-option-icon" aria-hidden="true">' + option[1] + '</span>' +
+        '<span class="st-master-option-label"><strong>' + escapeHTML(option[2]) + '</strong>' + subtitle + '</span>' +
+        '<span class="st-master-option-arrow" aria-hidden="true">›</span></button>';
+    }).join("");
+    const dialogue = this.dialogueText || "Well, ready to train? What would you like to work on today?";
+    const content = '<div class="society-training-master-menu">' +
+      '<aside class="st-master-navigation"><div class="st-master-menu-brand"><span>✧</span><div><strong>SOCIETY TRAINING</strong><small>Choose your path</small></div></div>' +
+      '<nav class="st-master-option-list" aria-label="Training options">' + navigation + '</nav>' +
+      '<div class="st-master-menu-footer">THE PATH OF A KEYBEARER</div></aside>' +
+      '<section class="st-master-stage">' +
+      '<div class="st-master-stage-glow"></div>' +
+      '<img class="st-master-portrait" src="' + escapeHTML(portrait) + '" alt="' + escapeHTML(displayName) + '">' +
+      '<header class="st-master-identity"><span class="st-master-eyebrow">YOUR SOCIETY MASTER</span><h2>' + escapeHTML(displayName) + '</h2>' +
+      '<div class="st-master-status"><span>' + escapeHTML(society) + '</span><i class="st-availability-dot ' + (availability === "Available" ? 'available' : 'unavailable') + '"></i><span>' + escapeHTML(availability) + '</span></div></header>' +
+      '<div class="st-master-dialogue-panel"><span class="st-dialogue-speaker">' + escapeHTML(displayName) + '</span><p>' + escapeHTML(dialogue) + '</p><span class="st-dialogue-caret" aria-hidden="true">◆</span></div>' +
+      '</section></div>';
+
+    this.showDialog("Master Training", content, 1020, 730, html => {
+      const root = getHtmlRoot(html);
+      root.querySelectorAll("[data-master-option]").forEach(button => {
+        button.addEventListener("click", () => this.selectOption(button.dataset.masterOption));
+      });
+    });
+  }
+
+  async selectOption(option) {
+    this.activeOption = option;
+    if (option === "sleights") {
+      this.dialogueText = "Let's work on your Sleights. Choose the level of technique you'd like to practice.";
+      await this.renderSleightCategories();
+      return;
+    }
+    const messages = {
+      spells: "Magic takes patience and focus. We'll begin your spell training in a future lesson.",
+      attributes: "A Keybearer's strength comes from more than the Keyblade. Attribute training is coming soon.",
+      mana: "Mana is the heart of your magic. We'll explore its secrets in a future lesson.",
+      feats: "There is always another move to master. Physical Feat training is coming soon.",
+      history: "Your training journey deserves to be remembered. Your history will be available here in a future lesson.",
+      chat: "Taking a moment to talk can be just as important as training. More conversations are coming soon."
+    };
+    this.dialogueText = messages[option] ?? "What would you like to work on today?";
+    await this.renderHome();
+  }
+
+  async renderSleightCategories() {
+    const actor = game.actors.get(this.master.actorId);
+    const portrait = actor?.img ?? this.master.portrait ?? "icons/svg/mystery-man.svg";
+    const content = '<div class="society-training-student">' +
+      '<header class="st-student-header"><img src="' + escapeHTML(portrait) + '" alt="">' +
+      '<div><span class="st-student-eyebrow">' + escapeHTML(this.master.society ?? "Society") + ' Society</span>' +
+      '<h2>' + escapeHTML(this.master.displayName ?? this.master.name ?? "Society Master") + '</h2><p>What type of Sleight training would you like?</p></div></header>' +
+      '<div class="st-student-category-list">' +
+      '<button type="button" class="st-student-category st-category-basic" data-student-category="basic"><span class="st-category-icon">✦</span><span class="st-category-copy"><strong>Basic Sleights</strong><small>Techniques ready to be learned</small></span><span class="st-category-arrow">›</span></button>' +
+      '<button type="button" class="st-student-category st-category-locked" data-student-category="advanced"><span class="st-locked-preview"><span>✧  ◇  ✦</span><span>ADVANCED</span></span><span class="st-category-copy"><strong>Advanced Sleights</strong><small>Unlocks as your journey continues</small></span><span class="st-lock-mark">✧</span></button>' +
+      '<button type="button" class="st-student-category st-category-locked" data-student-category="ultimate"><span class="st-locked-preview st-locked-ultimate"><span>✦  ◇  ✧</span><span>ULTIMATE</span></span><span class="st-category-copy"><strong>Ultimate Sleights</strong><small>A power not yet within your reach</small></span><span class="st-lock-mark">✧</span></button>' +
+      '</div><button type="button" class="st-student-back st-return-to-master">Return to Master</button><footer class="st-student-footer">SOCIETY TRAINING</footer></div>';
+
+    this.showDialog("Sleight Training", content, 700, 690, html => {
       const root = getHtmlRoot(html);
       root.querySelectorAll("[data-student-category]").forEach(button => {
         button.addEventListener("click", () => {
@@ -627,24 +681,19 @@ class StudentTrainingDialog {
           else this.renderMasterGuidance();
         });
       });
+      root.querySelector(".st-return-to-master")?.addEventListener("click", () => this.renderHome());
     });
   }
 
   async renderMasterGuidance() {
     const actor = game.actors.get(this.master.actorId);
     const portrait = actor?.img ?? this.master.portrait ?? "icons/svg/mystery-man.svg";
-    const content = `
-      <div class="society-training-student st-student-dialogue">
-        <div class="st-dialogue-scene"><img src="${escapeHTML(portrait)}" alt="">
-          <div class="st-dialogue-name">${escapeHTML(this.master.displayName ?? this.master.name ?? "Master")}</div>
-        </div>
-        <div class="st-dialogue-box"><span class="st-dialogue-caret">◆</span>
-          <p>Oh, I don't think you're quite ready for that. Let's start with something a little simpler, shall we?</p>
-        </div>
-        <button type="button" class="st-student-back">Continue</button>
-      </div>`;
-    this.showDialog(this.master.displayName ?? "Society Master", content, 570, 520, html => {
-      getHtmlRoot(html).querySelector(".st-student-back")?.addEventListener("click", () => this.renderHome());
+    const content = '<div class="society-training-student st-student-dialogue">' +
+      '<div class="st-dialogue-scene"><img src="' + escapeHTML(portrait) + '" alt=""><div class="st-dialogue-name">' + escapeHTML(this.master.displayName ?? this.master.name ?? "Master") + '</div></div>' +
+      '<div class="st-dialogue-box"><span class="st-dialogue-caret">◆</span><p>Oh, I don\'t think you\'re quite ready for that. Let\'s start with something a little simpler, shall we?</p></div>' +
+      '<button type="button" class="st-student-back">Continue</button></div>';
+    this.showDialog(this.master.displayName ?? "Society Master", content, 620, 540, html => {
+      getHtmlRoot(html).querySelector(".st-student-back")?.addEventListener("click", () => this.renderSleightCategories());
     });
   }
 
@@ -653,12 +702,10 @@ class StudentTrainingDialog {
     try {
       scan = await scanStandardCatalogue();
     } catch (error) {
-      ui.notifications.error(`Could not load the Sleight catalogue: ${error.message}`);
+      ui.notifications.error("Could not load the Sleight catalogue: " + error.message);
       return;
     }
-    const [catalogue] = await Promise.all([
-      game.societyTraining.storage.getCollection("catalogue")
-    ]);
+    const catalogue = await game.societyTraining.storage.getCollection("catalogue");
     const standard = (scan.found ?? []).filter(entry => entry.path.split(" > ").includes("Basic Sleights"));
     const assignedSpecial = Object.values(catalogue)
       .filter(entry => entry.kind === "special" && entry.category === "Special Sleight" && (entry.masterIds ?? []).includes(this.master.id));
@@ -667,23 +714,19 @@ class StudentTrainingDialog {
       ...assignedSpecial.map(entry => ({ ...entry, studentKind: "special" }))
     ].sort((a, b) => a.name.localeCompare(b.name));
 
-    const rows = entries.length ? entries.map(entry => `
-      <button type="button" class="st-student-sleight" data-student-kind="${entry.studentKind}" data-student-id="${escapeHTML(entry.studentKind === "standard" ? entry.uuid : entry.id)}">
-        <img src="${escapeHTML(entry.img ?? "icons/svg/book.svg")}" alt="">
-        <span><strong>${escapeHTML(entry.name)}</strong><small>${entry.studentKind === "special" ? "Master-taught Sleight" : "Basic Sleight"}</small></span>
-        <span class="st-sleight-arrow">›</span>
-      </button>`).join("") : `<p class="st-student-empty">There are no Basic Sleights available to learn from this Master yet.</p>`;
+    const rows = entries.length ? entries.map(entry =>
+      '<button type="button" class="st-student-sleight" data-student-kind="' + entry.studentKind + '" data-student-id="' + escapeHTML(entry.studentKind === "standard" ? entry.uuid : entry.id) + '">' +
+      '<img src="' + escapeHTML(entry.img ?? "icons/svg/book.svg") + '" alt=""><span><strong>' + escapeHTML(entry.name) + '</strong><small>' +
+      (entry.studentKind === "special" ? "Master-taught Sleight" : "Basic Sleight") + '</small></span><span class="st-sleight-arrow">›</span></button>'
+    ).join("") : '<p class="st-student-empty">There are no Basic Sleights available to learn from this Master yet.</p>';
 
-    const content = `
-      <div class="society-training-student st-student-list">
-        <div class="st-student-page-heading"><button type="button" class="st-student-back" aria-label="Back">‹</button>
-          <div><span>TRAINING CATALOGUE</span><h2>Basic Sleights</h2></div></div>
-        <p class="st-student-page-intro">Choose a technique to learn from ${escapeHTML(this.master.displayName ?? this.master.name ?? "your Master")}.</p>
-        <div class="st-student-sleight-list">${rows}</div>
-      </div>`;
-    this.showDialog("Basic Sleights", content, 620, 650, html => {
+    const content = '<div class="society-training-student st-student-list">' +
+      '<div class="st-student-page-heading"><button type="button" class="st-student-back" aria-label="Back">‹</button><div><span>TRAINING CATALOGUE</span><h2>Basic Sleights</h2></div></div>' +
+      '<p class="st-student-page-intro">Choose a technique to learn from ' + escapeHTML(this.master.displayName ?? this.master.name ?? "your Master") + '.</p>' +
+      '<div class="st-student-sleight-list">' + rows + '</div></div>';
+    this.showDialog("Basic Sleights", content, 720, 680, html => {
       const root = getHtmlRoot(html);
-      root.querySelector(".st-student-back")?.addEventListener("click", () => this.renderHome());
+      root.querySelector(".st-student-back")?.addEventListener("click", () => this.renderSleightCategories());
       root.querySelectorAll(".st-student-sleight").forEach(button => {
         button.addEventListener("click", () => this.renderSleightDetail(button.dataset.studentKind, button.dataset.studentId));
       });
@@ -714,20 +757,23 @@ class StudentTrainingDialog {
       description = entry.description ?? "";
     }
     const safeDescription = formatSleightDescription(description, name);
-    const content = `
-      <div class="society-training-student st-student-detail">
-        <div class="st-student-page-heading"><button type="button" class="st-student-back" aria-label="Back">‹</button>
-          <div><span>BASIC SLEIGHT</span><h2>${escapeHTML(name)}</h2></div></div>
-        <div class="st-sleight-detail-art"><img src="${escapeHTML(img)}" alt=""></div>
-        <div class="st-sleight-description">${safeDescription || "<p>No description has been added to this Sleight yet.</p>"}</div>
-      </div>`;
-    this.showDialog(name, content, 640, 680, html => {
+    const content = '<div class="society-training-student st-student-detail">' +
+      '<div class="st-student-page-heading"><button type="button" class="st-student-back" aria-label="Back">‹</button><div><span>BASIC SLEIGHT</span><h2>' + escapeHTML(name) + '</h2></div></div>' +
+      '<div class="st-sleight-detail-art"><img src="' + escapeHTML(img) + '" alt=""></div>' +
+      '<div class="st-sleight-description">' + (safeDescription || "<p>No description has been added to this Sleight yet.</p>") + '</div></div>';
+    this.showDialog(name, content, 740, 700, html => {
       getHtmlRoot(html).querySelector(".st-student-back")?.addEventListener("click", () => this.renderBasicSleights());
     });
   }
 
   showDialog(title, content, width, height, activate) {
-    const data = { title: `Society Training — ${title}`, content, buttons: { close: { label: "Close" } }, default: "close", render: activate };
+    const data = {
+      title: "Society Training — " + title,
+      content,
+      buttons: { close: { label: "Close" } },
+      default: "close",
+      render: activate
+    };
     if (this.dialog) {
       this.dialog.data.content = content;
       this.dialog.data.render = activate;
@@ -741,7 +787,6 @@ class StudentTrainingDialog {
     }
   }
 }
-
 Hooks.once("init", () => {
   console.log(`${MODULE_ID} | Initializing`);
 
