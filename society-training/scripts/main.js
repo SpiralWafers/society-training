@@ -39,7 +39,7 @@ function formatSleightDescription(value, title = "") {
   if (!raw) return "";
   const safeInput = foundry.utils.sanitizeHTML
     ? foundry.utils.sanitizeHTML(raw)
-    : raw.replace(/\\r?\\n/g, "<br>");
+    : raw.replace(/\r?\n/g, "<br>");
   const template = document.createElement("template");
   template.innerHTML = safeInput;
 
@@ -64,7 +64,7 @@ function formatSleightDescription(value, title = "") {
       }
       return parts.join("").trim();
     })();
-    if (firstLine.replace(/\\s+/g, " ").toLocaleLowerCase() === String(title).trim().toLocaleLowerCase()) {
+    if (firstLine.replace(/\s+/g, " ").toLocaleLowerCase() === String(title).trim().toLocaleLowerCase()) {
       const range = document.createRange();
       range.setStart(firstBlock, 0);
       range.setEndBefore(firstBreak);
