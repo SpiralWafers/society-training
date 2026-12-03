@@ -2,7 +2,7 @@
   "id": "society-training",
   "title": "Society Training",
   "description": "Kingdom Hearts-inspired Society training management with a student-facing Sleight menu for Foundry VTT.",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
