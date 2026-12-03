@@ -34,7 +34,7 @@ function getHtmlRoot(html) {
   return html instanceof HTMLElement ? html : (html?.[0] ?? html);
 }
 
-function formatSleightDescription(value) {
+function formatSleightDescription(value, title = "") {
   const raw = String(value ?? "").trim();
   if (!raw) return "";
   const safeInput = foundry.utils.sanitizeHTML
@@ -42,6 +42,37 @@ function formatSleightDescription(value) {
     : escapeHTML(raw).replace(/\\r?\\n/g, "<br>");
   const template = document.createElement("template");
   template.innerHTML = safeInput;
+
+  // The Compendium descriptions often repeat the Item name as their first line.
+  // The detail heading already displays it with the red accent, so remove that
+  // duplicate while keeping the following action/cost metadata intact.
+  const firstBreak = template.content.querySelector("br");
+  const firstBlock = template.content.firstElementChild;
+  if (title && firstBreak && firstBlock) {
+    const firstLine = (() => {
+      const collect = node => {
+        if (node === firstBreak) return "";
+        if (node.nodeType === Node.TEXT_NODE) return node.nodeValue ?? "";
+        if (node.nodeType !== Node.ELEMENT_NODE) return "";
+        if (node.tagName.toLowerCase() === "br") return "";
+        return [...node.childNodes].map(collect).join("");
+      };
+      const parts = [];
+      for (const node of template.content.childNodes) {
+        if (node === firstBreak) break;
+        parts.push(collect(node));
+      }
+      return parts.join("").trim();
+    })();
+    if (firstLine.replace(/\\s+/g, " ").toLocaleLowerCase() === String(title).trim().toLocaleLowerCase()) {
+      const range = document.createRange();
+      range.setStart(firstBlock, 0);
+      range.setEndBefore(firstBreak);
+      range.deleteContents();
+      firstBreak.remove();
+    }
+  }
+
   const allowedTags = new Set(["p", "strong", "b", "em", "i", "br", "ul", "ol", "li", "h3", "h4", "blockquote"]);
   const renderNode = node => {
     if (node.nodeType === Node.TEXT_NODE) return escapeHTML(node.nodeValue ?? "");
@@ -682,7 +713,7 @@ class StudentTrainingDialog {
       img = entry.img ?? img;
       description = entry.description ?? "";
     }
-    const safeDescription = formatSleightDescription(description);
+    const safeDescription = formatSleightDescription(description, name);
     const content = `
       <div class="society-training-student st-student-detail">
         <div class="st-student-page-heading"><button type="button" class="st-student-back" aria-label="Back">‹</button>
