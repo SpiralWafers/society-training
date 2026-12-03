@@ -39,7 +39,7 @@ function formatSleightDescription(value, title = "") {
   if (!raw) return "";
   const safeInput = foundry.utils.sanitizeHTML
     ? foundry.utils.sanitizeHTML(raw)
-    : escapeHTML(raw).replace(/\\r?\\n/g, "<br>");
+    : raw.replace(/\\r?\\n/g, "<br>");
   const template = document.createElement("template");
   template.innerHTML = safeInput;
 
