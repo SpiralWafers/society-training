@@ -807,7 +807,9 @@ Hooks.once("ready", () => {
     }
   };
   Hooks.on("renderTokenHUD", async (app, html) => {
-    const root = html[0] ?? html;
+    // Foundry V14 passes a native HTMLFormElement here; older/jQuery-style
+    // hook payloads expose the root at index 0. Normalize both safely.
+    const root = html instanceof HTMLElement ? html : (html?.[0] ?? html);
     const token = app.object;
     const actor = token?.actor ?? token?.document?.actor;
     if (!actor || !game.societyTraining?.storage) return;
