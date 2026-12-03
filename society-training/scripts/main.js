@@ -29,6 +29,63 @@ function escapeHTML(value) {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[character]);
 }
+
+function getHtmlRoot(html) {
+  return html instanceof HTMLElement ? html : (html?.[0] ?? html);
+}
+
+function formatSleightDescription(value, title = "") {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  const safeInput = foundry.utils.sanitizeHTML
+    ? foundry.utils.sanitizeHTML(raw)
+    : raw.replace(/\r?\n/g, "<br>");
+  const template = document.createElement("template");
+  template.innerHTML = safeInput;
+
+  // The Compendium descriptions often repeat the Item name as their first line.
+  // The detail heading already displays it with the red accent, so remove that
+  // duplicate while keeping the following action/cost metadata intact.
+  const firstBreak = template.content.querySelector("br");
+  const firstBlock = template.content.firstElementChild;
+  if (title && firstBreak && firstBlock) {
+    const firstLine = (() => {
+      const collect = node => {
+        if (node === firstBreak) return "";
+        if (node.nodeType === Node.TEXT_NODE) return node.nodeValue ?? "";
+        if (node.nodeType !== Node.ELEMENT_NODE) return "";
+        if (node.tagName.toLowerCase() === "br") return "";
+        return [...node.childNodes].map(collect).join("");
+      };
+      const parts = [];
+      for (const node of template.content.childNodes) {
+        if (node === firstBreak) break;
+        parts.push(collect(node));
+      }
+      return parts.join("").trim();
+    })();
+    if (firstLine.replace(/\s+/g, " ").toLocaleLowerCase() === String(title).trim().toLocaleLowerCase()) {
+      const range = document.createRange();
+      range.setStart(firstBlock, 0);
+      range.setEndBefore(firstBreak);
+      range.deleteContents();
+      firstBreak.remove();
+    }
+  }
+
+  const allowedTags = new Set(["p", "strong", "b", "em", "i", "br", "ul", "ol", "li", "h3", "h4", "blockquote"]);
+  const renderNode = node => {
+    if (node.nodeType === Node.TEXT_NODE) return escapeHTML(node.nodeValue ?? "");
+    if (node.nodeType !== Node.ELEMENT_NODE) return "";
+    const tag = node.tagName.toLowerCase();
+    if (["script", "style", "iframe", "object", "svg"].includes(tag)) return "";
+    const children = [...node.childNodes].map(renderNode).join("");
+    if (tag === "br") return "<br>";
+    return allowedTags.has(tag) ? `<${tag}>${children}</${tag}>` : children;
+  };
+  return [...template.content.childNodes].map(renderNode).join("").trim();
+}
+
 function getEligibleNPCs() {
   return [...game.actors]
     .filter(actor => actor.type === "npc")
@@ -154,7 +211,7 @@ class MasterManagementDialog {
   }
 
   activateListeners(html) {
-    const root = html[0] ?? html;
+    const root = getHtmlRoot(html);
     root.querySelectorAll(".st-open-catalogue").forEach(button => {
       button.addEventListener("click", () => game.societyTraining.openTeachingCatalogue());
     });
@@ -421,7 +478,7 @@ class TeachingCatalogueDialog {
   }
 
   activateListeners(html) {
-    const root = html[0] ?? html;
+    const root = getHtmlRoot(html);
     root.querySelector(".st-refresh-standard")?.addEventListener("click", async () => {
       const button = root.querySelector(".st-refresh-standard");
       button.disabled = true;
@@ -528,6 +585,208 @@ class TeachingCatalogueDialog {
   }
 }
 
+
+class StudentTrainingDialog {
+  constructor(master) {
+    this.master = master;
+    this.dialog = null;
+    this.activeOption = null;
+    this.dialogueText = "";
+  }
+
+  async renderHome() {
+    const actor = game.actors.get(this.master.actorId);
+    const portrait = actor?.img ?? this.master.portrait ?? "icons/svg/mystery-man.svg";
+    const displayName = this.master.displayName ?? this.master.name ?? actor?.name ?? "Society Master";
+    const society = this.master.society && this.master.society !== "Unassigned"
+      ? this.master.society + " Society"
+      : "Society Unassigned";
+    const availability = this.master.availability === "Unavailable" ? "Unavailable" : "Available";
+    const options = [
+      ["sleights", "✦", "Train Abilities", "Sleights"],
+      ["spells", "✧", "Practice Magic", "Spells"],
+      ["attributes", "◇", "Hone Body", "Attributes"],
+      ["mana", "❖", "Harness Mana", ""],
+      ["feats", "⚔", "Train Physical Feats", ""],
+      ["history", "▤", "Review History", ""],
+      ["chat", "☼", "Just Chat", ""]
+    ];
+    const navigation = options.map(option => {
+      const selected = this.activeOption === option[0];
+      const subtitle = option[3] ? '<small>' + escapeHTML(option[3]) + '</small>' : "";
+      return '<button type="button" class="st-master-option' + (selected ? ' selected' : '') + '" data-master-option="' + option[0] + '" aria-pressed="' + (selected ? 'true' : 'false') + '">' +
+        '<span class="st-master-option-icon" aria-hidden="true">' + option[1] + '</span>' +
+        '<span class="st-master-option-label"><strong>' + escapeHTML(option[2]) + '</strong>' + subtitle + '</span>' +
+        '<span class="st-master-option-arrow" aria-hidden="true">›</span></button>';
+    }).join("");
+    const dialogue = this.dialogueText || "Well, ready to train? What would you like to work on today?";
+    const content = '<div class="society-training-master-menu">' +
+      '<aside class="st-master-navigation"><div class="st-master-menu-brand"><span>✧</span><div><strong>SOCIETY TRAINING</strong><small>Choose your path</small></div></div>' +
+      '<nav class="st-master-option-list" aria-label="Training options">' + navigation + '</nav>' +
+      '<div class="st-master-menu-footer">THE PATH OF A KEYBEARER</div></aside>' +
+      '<section class="st-master-stage">' +
+      '<div class="st-master-stage-glow"></div>' +
+      '<img class="st-master-portrait" src="' + escapeHTML(portrait) + '" alt="' + escapeHTML(displayName) + '">' +
+      '<header class="st-master-identity"><span class="st-master-eyebrow">YOUR SOCIETY MASTER</span><h2>' + escapeHTML(displayName) + '</h2>' +
+      '<div class="st-master-status"><span>' + escapeHTML(society) + '</span><i class="st-availability-dot ' + (availability === "Available" ? 'available' : 'unavailable') + '"></i><span>' + escapeHTML(availability) + '</span></div></header>' +
+      '<div class="st-master-dialogue-panel"><span class="st-dialogue-speaker">' + escapeHTML(displayName) + '</span><p>' + escapeHTML(dialogue) + '</p><span class="st-dialogue-caret" aria-hidden="true">◆</span></div>' +
+      '</section></div>';
+
+    this.showDialog("Master Training", content, 1020, 730, html => {
+      const root = getHtmlRoot(html);
+      root.querySelectorAll("[data-master-option]").forEach(button => {
+        button.addEventListener("click", () => this.selectOption(button.dataset.masterOption));
+      });
+    });
+  }
+
+  async selectOption(option) {
+    this.activeOption = option;
+    if (option === "sleights") {
+      this.dialogueText = "Let's work on your Sleights. Choose the level of technique you'd like to practice.";
+      await this.renderSleightCategories();
+      return;
+    }
+    const messages = {
+      spells: "Magic takes patience and focus. We'll begin your spell training in a future lesson.",
+      attributes: "A Keybearer's strength comes from more than the Keyblade. Attribute training is coming soon.",
+      mana: "Mana is the heart of your magic. We'll explore its secrets in a future lesson.",
+      feats: "There is always another move to master. Physical Feat training is coming soon.",
+      history: "Your training journey deserves to be remembered. Your history will be available here in a future lesson.",
+      chat: "Taking a moment to talk can be just as important as training. More conversations are coming soon."
+    };
+    this.dialogueText = messages[option] ?? "What would you like to work on today?";
+    await this.renderHome();
+  }
+
+  async renderSleightCategories() {
+    const actor = game.actors.get(this.master.actorId);
+    const portrait = actor?.img ?? this.master.portrait ?? "icons/svg/mystery-man.svg";
+    const content = '<div class="society-training-student">' +
+      '<header class="st-student-header"><img src="' + escapeHTML(portrait) + '" alt="">' +
+      '<div><span class="st-student-eyebrow">' + escapeHTML(this.master.society ?? "Society") + ' Society</span>' +
+      '<h2>' + escapeHTML(this.master.displayName ?? this.master.name ?? "Society Master") + '</h2><p>What type of Sleight training would you like?</p></div></header>' +
+      '<div class="st-student-category-list">' +
+      '<button type="button" class="st-student-category st-category-basic" data-student-category="basic"><span class="st-category-icon">✦</span><span class="st-category-copy"><strong>Basic Sleights</strong><small>Techniques ready to be learned</small></span><span class="st-category-arrow">›</span></button>' +
+      '<button type="button" class="st-student-category st-category-locked" data-student-category="advanced"><span class="st-locked-preview"><span>✧  ◇  ✦</span><span>ADVANCED</span></span><span class="st-category-copy"><strong>Advanced Sleights</strong><small>Unlocks as your journey continues</small></span><span class="st-lock-mark">✧</span></button>' +
+      '<button type="button" class="st-student-category st-category-locked" data-student-category="ultimate"><span class="st-locked-preview st-locked-ultimate"><span>✦  ◇  ✧</span><span>ULTIMATE</span></span><span class="st-category-copy"><strong>Ultimate Sleights</strong><small>A power not yet within your reach</small></span><span class="st-lock-mark">✧</span></button>' +
+      '</div><button type="button" class="st-student-back st-return-to-master">Return to Master</button><footer class="st-student-footer">SOCIETY TRAINING</footer></div>';
+
+    this.showDialog("Sleight Training", content, 700, 690, html => {
+      const root = getHtmlRoot(html);
+      root.querySelectorAll("[data-student-category]").forEach(button => {
+        button.addEventListener("click", () => {
+          const category = button.dataset.studentCategory;
+          if (category === "basic") this.renderBasicSleights();
+          else this.renderMasterGuidance();
+        });
+      });
+      root.querySelector(".st-return-to-master")?.addEventListener("click", () => this.renderHome());
+    });
+  }
+
+  async renderMasterGuidance() {
+    const actor = game.actors.get(this.master.actorId);
+    const portrait = actor?.img ?? this.master.portrait ?? "icons/svg/mystery-man.svg";
+    const content = '<div class="society-training-student st-student-dialogue">' +
+      '<div class="st-dialogue-scene"><img src="' + escapeHTML(portrait) + '" alt=""><div class="st-dialogue-name">' + escapeHTML(this.master.displayName ?? this.master.name ?? "Master") + '</div></div>' +
+      '<div class="st-dialogue-box"><span class="st-dialogue-caret">◆</span><p>Oh, I don\'t think you\'re quite ready for that. Let\'s start with something a little simpler, shall we?</p></div>' +
+      '<button type="button" class="st-student-back">Continue</button></div>';
+    this.showDialog(this.master.displayName ?? "Society Master", content, 620, 540, html => {
+      getHtmlRoot(html).querySelector(".st-student-back")?.addEventListener("click", () => this.renderSleightCategories());
+    });
+  }
+
+  async renderBasicSleights() {
+    let scan;
+    try {
+      scan = await scanStandardCatalogue();
+    } catch (error) {
+      ui.notifications.error("Could not load the Sleight catalogue: " + error.message);
+      return;
+    }
+    const catalogue = await game.societyTraining.storage.getCollection("catalogue");
+    const standard = (scan.found ?? []).filter(entry => entry.path.split(" > ").includes("Basic Sleights"));
+    const assignedSpecial = Object.values(catalogue)
+      .filter(entry => entry.kind === "special" && entry.category === "Special Sleight" && (entry.masterIds ?? []).includes(this.master.id));
+    const entries = [
+      ...standard.map(entry => ({ ...entry, studentKind: "standard" })),
+      ...assignedSpecial.map(entry => ({ ...entry, studentKind: "special" }))
+    ].sort((a, b) => a.name.localeCompare(b.name));
+
+    const rows = entries.length ? entries.map(entry =>
+      '<button type="button" class="st-student-sleight" data-student-kind="' + entry.studentKind + '" data-student-id="' + escapeHTML(entry.studentKind === "standard" ? entry.uuid : entry.id) + '">' +
+      '<img src="' + escapeHTML(entry.img ?? "icons/svg/book.svg") + '" alt=""><span><strong>' + escapeHTML(entry.name) + '</strong><small>' +
+      (entry.studentKind === "special" ? "Master-taught Sleight" : "Basic Sleight") + '</small></span><span class="st-sleight-arrow">›</span></button>'
+    ).join("") : '<p class="st-student-empty">There are no Basic Sleights available to learn from this Master yet.</p>';
+
+    const content = '<div class="society-training-student st-student-list">' +
+      '<div class="st-student-page-heading"><button type="button" class="st-student-back" aria-label="Back">‹</button><div><span>TRAINING CATALOGUE</span><h2>Basic Sleights</h2></div></div>' +
+      '<p class="st-student-page-intro">Choose a technique to learn from ' + escapeHTML(this.master.displayName ?? this.master.name ?? "your Master") + '.</p>' +
+      '<div class="st-student-sleight-list">' + rows + '</div></div>';
+    this.showDialog("Basic Sleights", content, 720, 680, html => {
+      const root = getHtmlRoot(html);
+      root.querySelector(".st-student-back")?.addEventListener("click", () => this.renderSleightCategories());
+      root.querySelectorAll(".st-student-sleight").forEach(button => {
+        button.addEventListener("click", () => this.renderSleightDetail(button.dataset.studentKind, button.dataset.studentId));
+      });
+    });
+  }
+
+  async renderSleightDetail(kind, id) {
+    let name = "Sleight";
+    let img = "icons/svg/book.svg";
+    let description = "";
+    if (kind === "standard") {
+      const item = await fromUuid(id);
+      if (!item || item.documentName !== "Item") {
+        ui.notifications.warn("That Sleight could not be found in the Compendium.");
+        return;
+      }
+      name = item.name;
+      img = item.img;
+      description = item.system?.description?.value ?? item.system?.description ?? "";
+    } else {
+      const entry = await game.societyTraining.storage.getRecord("catalogue", id);
+      if (!entry || entry.kind !== "special" || entry.category !== "Special Sleight" || !(entry.masterIds ?? []).includes(this.master.id)) {
+        ui.notifications.warn("This Master is not assigned to teach that Special Sleight.");
+        return;
+      }
+      name = entry.name;
+      img = entry.img ?? img;
+      description = entry.description ?? "";
+    }
+    const safeDescription = formatSleightDescription(description, name);
+    const content = '<div class="society-training-student st-student-detail">' +
+      '<div class="st-student-page-heading"><button type="button" class="st-student-back" aria-label="Back">‹</button><div><span>BASIC SLEIGHT</span><h2>' + escapeHTML(name) + '</h2></div></div>' +
+      '<div class="st-sleight-detail-art"><img src="' + escapeHTML(img) + '" alt=""></div>' +
+      '<div class="st-sleight-description">' + (safeDescription || "<p>No description has been added to this Sleight yet.</p>") + '</div></div>';
+    this.showDialog(name, content, 740, 700, html => {
+      getHtmlRoot(html).querySelector(".st-student-back")?.addEventListener("click", () => this.renderBasicSleights());
+    });
+  }
+
+  showDialog(title, content, width, height, activate) {
+    const data = {
+      title: "Society Training — " + title,
+      content,
+      buttons: { close: { label: "Close" } },
+      default: "close",
+      render: activate
+    };
+    if (this.dialog) {
+      this.dialog.data.content = content;
+      this.dialog.data.render = activate;
+      this.dialog.options.width = width;
+      this.dialog.options.height = height;
+      this.dialog.render(true);
+    } else {
+      this.dialog = new Dialog(data, { width, height, resizable: true });
+      this.dialog.render(true);
+      this.dialog.addEventListener?.("close", () => { this.dialog = null; });
+    }
+  }
+}
 Hooks.once("init", () => {
   console.log(`${MODULE_ID} | Initializing`);
 
@@ -607,6 +866,7 @@ Hooks.once("ready", () => {
 
   const manager = new MasterManagementDialog();
   const catalogueManager = new TeachingCatalogueDialog();
+  const studentDialogs = new Map();
   game.societyTraining = {
     version: game.modules.get(MODULE_ID)?.version ?? "unknown",
     storage,
@@ -624,6 +884,21 @@ Hooks.once("ready", () => {
       }
       catalogueManager.render();
     },
+    async openStudentMenu(masterId) {
+      const master = await storage.getRecord("masters", masterId);
+      if (!master || master.archived) {
+        ui.notifications.warn("That Society Master is not currently registered.");
+        return;
+      }
+      let dialog = studentDialogs.get(masterId);
+      if (!dialog) {
+        dialog = new StudentTrainingDialog(master);
+        studentDialogs.set(masterId, dialog);
+      } else {
+        dialog.master = master;
+      }
+      dialog.renderHome();
+    },
     get isGM() { return game.user?.isGM ?? false; },
     log(message, data = undefined) {
       if (!game.settings.get(MODULE_ID, "debug")) return;
@@ -631,5 +906,84 @@ Hooks.once("ready", () => {
       else console.log(`${MODULE_ID} | ${message}`, data);
     }
   };
+  // Add a GM-only shortcut to the sidebar tab rail. It is inserted immediately
+  // after Settings, keeping it before Foundry's sidebar collapse control.
+  const installMasterManagementSidebarButton = () => {
+    if (!game.user?.isGM) return false;
+    const sidebar = ui.sidebar?.element ?? document.querySelector("#sidebar");
+    if (!sidebar) return false;
+    if (sidebar.querySelector("#st-master-management-sidebar-button")) return true;
+
+    const settingsButton = sidebar.querySelector('[data-tab="settings"]');
+    if (!settingsButton?.parentElement) return false;
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.id = "st-master-management-sidebar-button";
+    button.className = `${settingsButton.className} st-sidebar-management-button`;
+    button.setAttribute("data-tooltip", "Society Training — Master Management");
+    button.setAttribute("aria-label", "Society Training — Master Management");
+    button.title = "Society Training — Master Management";
+    button.innerHTML = '<i class="fas fa-graduation-cap" aria-hidden="true"></i>';
+    button.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      game.societyTraining.openMasterManagement();
+    });
+
+    settingsButton.insertAdjacentElement("afterend", button);
+    return true;
+  };
+
+  // The V14 sidebar may render or replace its tab rail after the module is ready.
+  // Observe only the sidebar subtree, not the whole game document.
+  const watchSidebar = () => {
+    const sidebar = ui.sidebar?.element ?? document.querySelector("#sidebar");
+    if (!sidebar) return false;
+    installMasterManagementSidebarButton();
+    const observer = new MutationObserver(() => installMasterManagementSidebarButton());
+    observer.observe(sidebar, { childList: true, subtree: true });
+    return true;
+  };
+
+  if (!watchSidebar()) {
+    const sidebarWaiter = new MutationObserver(() => {
+      if (watchSidebar()) sidebarWaiter.disconnect();
+    });
+    sidebarWaiter.observe(document.body, { childList: true, subtree: true });
+  }
+
+  Hooks.on("renderTokenHUD", async (app, html) => {
+    // Foundry V14 passes a native HTMLFormElement here; older/jQuery-style
+    // hook payloads expose the root at index 0. Normalize both safely.
+    const root = html instanceof HTMLElement ? html : (html?.[0] ?? html);
+    const token = app.object;
+    const actor = token?.actor ?? token?.document?.actor;
+    if (!actor || !game.societyTraining?.storage) return;
+    const masters = await storage.getCollection("masters");
+    const master = Object.values(masters).find(record => record.actorId === actor.id && !record.archived);
+    if (!master) return;
+
+    const host = root.querySelector(".col.right") ?? root.querySelector(".col") ?? root;
+    if (!host || host.querySelector(".st-training-hud-button")) return;
+    const button = document.createElement("div");
+    button.className = "control-icon st-training-hud-button";
+    button.setAttribute("role", "button");
+    button.setAttribute("tabindex", "0");
+    button.setAttribute("data-tooltip", "Open Society Training");
+    button.setAttribute("aria-label", "Open Society Training");
+    button.innerHTML = '<i class="fas fa-graduation-cap"></i>';
+    const open = event => {
+      event.preventDefault();
+      event.stopPropagation();
+      game.societyTraining.openStudentMenu(master.id);
+    };
+    button.addEventListener("click", open);
+    button.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") open(event);
+    });
+    host.appendChild(button);
+  });
+
   console.log(`${MODULE_ID} | Ready`);
 });

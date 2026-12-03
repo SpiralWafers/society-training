@@ -1,8 +1,8 @@
 {
   "id": "society-training",
   "title": "Society Training",
-  "description": "Kingdom Hearts-inspired Society training management for Foundry VTT.",
-  "version": "0.5.1",
+  "description": "Kingdom Hearts-inspired Society training with a Master interaction menu and student-facing training catalogue for Foundry VTT.",
+  "version": "0.7.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
