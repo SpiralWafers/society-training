@@ -861,6 +861,53 @@ Hooks.once("ready", () => {
       else console.log(`${MODULE_ID} | ${message}`, data);
     }
   };
+  // Add a GM-only shortcut to the sidebar tab rail. It is inserted immediately
+  // after Settings, keeping it before Foundry's sidebar collapse control.
+  const installMasterManagementSidebarButton = () => {
+    if (!game.user?.isGM) return false;
+    const sidebar = ui.sidebar?.element ?? document.querySelector("#sidebar");
+    if (!sidebar) return false;
+    if (sidebar.querySelector("#st-master-management-sidebar-button")) return true;
+
+    const settingsButton = sidebar.querySelector('[data-tab="settings"]');
+    if (!settingsButton?.parentElement) return false;
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.id = "st-master-management-sidebar-button";
+    button.className = `${settingsButton.className} st-sidebar-management-button`;
+    button.setAttribute("data-tooltip", "Society Training — Master Management");
+    button.setAttribute("aria-label", "Society Training — Master Management");
+    button.title = "Society Training — Master Management";
+    button.innerHTML = '<i class="fas fa-graduation-cap" aria-hidden="true"></i>';
+    button.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      game.societyTraining.openMasterManagement();
+    });
+
+    settingsButton.insertAdjacentElement("afterend", button);
+    return true;
+  };
+
+  // The V14 sidebar may render or replace its tab rail after the module is ready.
+  // Observe only the sidebar subtree, not the whole game document.
+  const watchSidebar = () => {
+    const sidebar = ui.sidebar?.element ?? document.querySelector("#sidebar");
+    if (!sidebar) return false;
+    installMasterManagementSidebarButton();
+    const observer = new MutationObserver(() => installMasterManagementSidebarButton());
+    observer.observe(sidebar, { childList: true, subtree: true });
+    return true;
+  };
+
+  if (!watchSidebar()) {
+    const sidebarWaiter = new MutationObserver(() => {
+      if (watchSidebar()) sidebarWaiter.disconnect();
+    });
+    sidebarWaiter.observe(document.body, { childList: true, subtree: true });
+  }
+
   Hooks.on("renderTokenHUD", async (app, html) => {
     // Foundry V14 passes a native HTMLFormElement here; older/jQuery-style
     // hook payloads expose the root at index 0. Normalize both safely.
